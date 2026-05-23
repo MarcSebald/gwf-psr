@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>GWF – Project Status Report</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0f172a;--bg2:#1e293b;--bg3:#0d1b2e;--bg4:#0a1628;
+  --bd:#334155;--bd2:#1e293b;
+  --tx:#e2e8f0;--tx2:#94a3b8;--tx3:#64748b;
+  --blue:#3b82f6;--green:#22c55e;--yellow:#eab308;--red:#ef4444;--purple:#8b5cf6;
+  --radius:8px;--font:'Segoe UI',system-ui,sans-serif;--mono:'Cascadia Mono','Consolas',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:var(--font);font-size:14px;min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+
+/* ── BUTTONS ── */
+.btn{cursor:pointer;border:none;border-radius:6px;font-family:inherit;font-weight:500;font-size:13px;padding:7px 14px;transition:filter .15s;white-space:nowrap}
+.btn:hover{filter:brightness(1.15)}.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-ghost{background:transparent;color:var(--tx2);border:1px solid var(--bd)}.btn-ghost:hover{background:var(--bg2);color:var(--tx)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-icon{background:transparent;color:var(--tx3);border:none;cursor:pointer;padding:3px 6px;border-radius:4px;font-size:14px}.btn-icon:hover{background:var(--bg2);color:var(--tx)}
+.btn-sm{padding:4px 10px;font-size:12px}
+
+/* ── FORM ── */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3);margin-bottom:5px}
+.inp{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--radius);color:var(--tx);padding:7px 10px;font-size:13px;width:100%;outline:none;font-family:inherit;transition:border-color .15s}
+.inp:focus{border-color:var(--blue)}.inp:disabled{opacity:.45;cursor:not-allowed}
+textarea.inp{resize:vertical;min-height:80px}
+select.inp option{background:var(--bg2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+.err-msg{font-size:11px;color:var(--red);margin-top:3px}
+
+/* ── LAYOUT ── */
+header{background:var(--bg4);border-bottom:1px solid var(--bd2);padding:0 20px;height:52px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50}
+.logo{display:flex;align-items:center;gap:8px}
+.logo-icon{width:26px;height:26px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+nav{display:flex;gap:4px;margin-left:auto;align-items:center}
+main{padding:20px;max-width:1280px;margin:0 auto}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.modal{background:var(--bg2);border:1px solid var(--bd);border-radius:12px;padding:24px;width:860px;max-width:96vw;max-height:92vh;overflow-y:auto}
+.modal-sm{width:440px}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.modal-hd h2{font-size:15px;font-weight:600}
+
+/* ── CARDS ── */
+.card{background:var(--bg3);border:1px solid var(--bd2);border-radius:10px;padding:16px}
+.section-title{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3);margin-bottom:10px}
+
+/* ── TABLE ── */
+.tbl-wrap{border:1px solid var(--bd2);border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:var(--bg4);border-bottom:1px solid var(--bd2)}
+th{padding:8px 12px;text-align:left;font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--bd2);transition:background .1s}
+tbody tr:hover{background:rgba(255,255,255,.03)}
+td{padding:9px 12px;color:var(--tx2)}
+.mono{font-family:var(--mono);font-size:11px}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.badge-green{background:#22c55e22;color:var(--green)}
+.badge-yellow{background:#eab30822;color:var(--yellow)}
+.badge-red{background:#ef444422;color:var(--red)}
+.badge-blue{background:#3b82f622;color:var(--blue)}
+.badge-purple{background:#8b5cf622;color:var(--purple)}
+.badge-gray{background:#47556922;color:var(--tx3)}
+
+/* ── WEATHER ICONS ── */
+.weather{font-size:20px;cursor:default}
+
+/* ── KPI GRID (cost table) ── */
+.kpi-hd{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--tx3);text-align:center;padding-bottom:4px}
+.kpi-grid{display:grid;grid-template-columns:80px 1fr 1fr 1fr 1fr;gap:5px;align-items:center}
+.kpi-label{font-size:11px;color:var(--tx3)}
+.kpi-val{font-family:var(--mono);font-size:11px;color:var(--tx2);padding:4px 6px;background:var(--bg4);border-radius:4px;text-align:right}
+.delta-pos{color:var(--red)}.delta-neg{color:var(--green)}.delta-zero{color:var(--tx3)}
+
+/* ── MONTH SLIDER ── */
+.month-nav{display:flex;align-items:center;gap:12px;background:var(--bg3);border:1px solid var(--bd2);border-radius:10px;padding:10px 16px;margin-bottom:16px}
+.month-nav h2{flex:1;text-align:center;font-size:15px;font-weight:600}
+.month-nav .sub{font-size:10px;color:var(--tx3);text-align:center;margin-top:2px}
+
+/* ── STATUS AMPEL ── */
+.traffic{display:flex;gap:6px;align-items:center}
+.traffic-dot{width:10px;height:10px;border-radius:50%}
+
+/* ── AUTH ── */
+.auth-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.auth-card{background:var(--bg2);border:1px solid var(--bd);border-radius:14px;padding:28px;width:380px;max-width:94vw}
+.auth-tabs{display:flex;gap:5px;background:var(--bg3);border-radius:8px;padding:4px;margin-bottom:20px}
+.auth-tab{flex:1;padding:6px;font-size:13px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;font-weight:500;background:transparent;color:var(--tx3);transition:all .15s}
+.auth-tab.active{background:var(--blue);color:#fff}
+.progress-bar{display:flex;gap:4px;margin-bottom:18px}
+.progress-step{flex:1;height:3px;border-radius:2px;transition:background .25s}
+
+/* ── CAT COLORS ── */
+.cat-sonico{color:#0ea5e9;background:#0ea5e922}
+.cat-afm{color:#8b5cf6;background:#8b5cf622}
+.cat-encoder{color:#f59e0b;background:#f59e0b22}
+.cat-connectivity{color:#10b981;background:#10b98122}
+.cat-digital{color:#f43f5e;background:#f43f5e22}
+
+/* ── MISC ── */
+.divider{height:1px;background:var(--bd2);margin:14px 0}
+.text-muted{color:var(--tx3);font-size:12px}
+.text-sm{font-size:12px}
+.flex{display:flex;align-items:center;gap:8px}
+.ml-auto{margin-left:auto}
+.psr-block{background:var(--bg4);border:1px solid var(--bd2);border-radius:8px;padding:12px;margin-bottom:8px}
+.psr-block label{display:block;font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+.loading{text-align:center;padding:60px 0;color:var(--tx3)}
+.empty{text-align:center;padding:60px 0;color:var(--tx3)}
+.spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--bd);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.flash{font-size:12px;color:var(--green)}
+.page-tabs{display:flex;gap:4px;margin-bottom:16px}
+.page-tab{padding:5px 12px;font-size:12px;border-radius:6px;cursor:pointer;border:1px solid var(--bd);background:transparent;color:var(--tx3);font-family:inherit;font-weight:500;transition:all .15s}
+.page-tab.active{background:#1e3a5f;border-color:var(--blue);color:var(--tx)}
+</style>
+</head>
+<body>
+
+<!-- CONFIG: replace with your Supabase project values -->
+<script>
+// ══════════════════════════════════════════════════
+//  KONFIGURATION — Supabase-Werte hier eintragen
+// ══════════════════════════════════════════════════
+const SUPA_URL = 'https://vzklagjppgnqutnlbfry.supabase.co';       // z.B. https://xyz.supabase.co
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ6a2xhZ2pwcGducXV0bmxiZnJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1NDg3NjQsImV4cCI6MjA5NTEyNDc2NH0.Eat4_KrwmlgMQk9-x9ba3YQ_ZjVn-GueLeOLEZIXuVw';  // beginnt mit eyJ...
+</script>
+
+<div id="app"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+let state = {
+  user: null,
+  session: null,
+  view: 'projects',         // projects | monthly | report_form
+  projects: [],
+  categories: [],
+  currentProject: null,
+  currentReportMonth: firstOfMonth(new Date()),
+  reports: {},              // { projectId+monthKey: report }
+  profiles: {},
+  loading: false,
+  flash: '',
+};
+
+// ════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════
+function firstOfMonth(d){ return new Date(d.getFullYear(),d.getMonth(),1); }
+function monthKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'; }
+function monthLabel(d,lg='de'){
+  return d.toLocaleDateString(lg==='de'?'de-CH':'en-GB',{month:'long',year:'numeric'});
+}
+function addMonths(d,n){ const r=new Date(d); r.setMonth(r.getMonth()+n); return r; }
+function fmtDate(s){ if(!s) return '–'; const d=new Date(s); return isNaN(d)?'–':d.toLocaleDateString('de-CH',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+function fmtNum(v){ if(v==null||v==='') return '–'; return Number(v).toLocaleString('de-CH'); }
+function deltaClass(v){ if(!v||v==0) return 'delta-zero'; return v>0?'delta-pos':'delta-neg'; }
+function deltaStr(v){ if(!v||v==0) return '±0'; return (v>0?'+':'')+fmtNum(v); }
+
+function catStyle(name){
+  const m={'Ultraschall/Sonico':'cat-sonico','Ultraschall/AFM':'cat-afm','Mechanik/Encoder':'cat-encoder','Connectivity':'cat-connectivity','Digitalprodukte':'cat-digital'};
+  return m[name]||'cat-gray';
+}
+
+function weatherEmoji(w){
+  return {sunny:'☀️',cloudy:'⛅',rainy:'🌧️',stormy:'⛈️'}[w]||'☀️';
+}
+
+function calcWeather(r){
+  // Time: deviation forecast_end vs ref_end
+  // Cost: deviation cost_forecast vs cost_plan_cr
+  // Quality: gate_result_pct
+  let lights=[];
+  if(r.forecast_end && r.ref_end){
+    const diff=(new Date(r.forecast_end)-new Date(r.ref_end))/(7*86400000);
+    lights.push(diff<=0?'green':diff<=4?'yellow':'red');
+  }
+  if(r.cost_forecast!=null && r.cost_plan_cr!=null && r.cost_plan_cr>0){
+    const pct=Math.abs((r.cost_forecast-r.cost_plan_cr)/r.cost_plan_cr*100);
+    lights.push(pct<=5?'green':pct<=25?'yellow':'red');
+  }
+  if(r.gate_result_pct!=null){
+    lights.push(r.gate_result_pct>=0.9?'green':r.gate_result_pct>=0.7?'yellow':'red');
+  }
+  if(!lights.length) return 'sunny';
+  if(lights.every(l=>l==='green')) return 'sunny';
+  if(lights.some(l=>l==='red')) return lights.every(l=>l==='red')?'stormy':'rainy';
+  return 'cloudy';
+}
+
+// ════════════════════════════════════════════════════════════
+// SUPABASE DATA
+// ════════════════════════════════════════════════════════════
+async function loadProjects(){
+  const {data,error}=await sb.from('projects').select('*, categories(name)').order('project_name');
+  if(!error) state.projects=data||[];
+}
+async function loadCategories(){
+  const {data}=await sb.from('categories').select('*').order('name');
+  state.categories=data||[];
+}
+async function loadReportsForMonth(month){
+  const key=monthKey(month);
+  const {data,error}=await sb.from('monthly_reports').select('*').eq('report_month',key);
+  if(!error&&data){
+    data.forEach(r=>{ state.reports[r.project_id+'_'+key]=r; });
+  }
+}
+async function saveReport(report){
+  const key=monthKey(state.currentReportMonth);
+  const existing=state.reports[report.project_id+'_'+key];
+  report.report_month=key;
+  report.reported_by=state.user.id;
+  // Auto-calc weather unless override
+  if(!report.weather_override){
+    report.weather_status=calcWeather(report);
+  }
+  let res;
+  if(existing){
+    res=await sb.from('monthly_reports').update(report).eq('id',existing.id).select().single();
+  } else {
+    res=await sb.from('monthly_reports').insert(report).select().single();
+  }
+  if(!res.error && res.data){
+    state.reports[report.project_id+'_'+key]=res.data;
+    return {ok:true};
+  }
+  return {ok:false, error:res.error?.message||'Fehler beim Speichern'};
+}
+async function saveProject(proj){
+  const isNew=!proj.id;
+  proj.created_by=state.user.id;
+  let res;
+  if(isNew){
+    res=await sb.from('projects').insert(proj).select('*, categories(name)').single();
+  } else {
+    const {id,...rest}=proj;
+    res=await sb.from('projects').update(rest).eq('id',id).select('*, categories(name)').single();
+  }
+  if(!res.error && res.data){
+    if(isNew) state.projects.push(res.data);
+    else { const idx=state.projects.findIndex(p=>p.id===res.data.id); if(idx>=0) state.projects[idx]=res.data; }
+    return {ok:true,data:res.data};
+  }
+  return {ok:false,error:res.error?.message||'Fehler'};
+}
+async function deleteProject(id){
+  const {error}=await sb.from('projects').delete().eq('id',id);
+  if(!error){ state.projects=state.projects.filter(p=>p.id!==id); return {ok:true}; }
+  return {ok:false};
+}
+
+// ════════════════════════════════════════════════════════════
+// RENDER ENGINE
+// ════════════════════════════════════════════════════════════
+function render(){ document.getElementById('app').innerHTML=buildHTML(); attachEvents(); }
+
+function buildHTML(){
+  if(!state.user) return buildAuth();
+  return `
+    ${buildHeader()}
+    <main>${buildMain()}</main>
+    ${state.modal||''}
+  `;
+}
+
+// ── AUTH ──────────────────────────────────────────────────
+let authEmail='', authErrMsg='', authStep='email', authBusy=false, authIsNew=false;
+function buildAuth(){
+  const steps=['email','otp','password'];
+  const idx=steps.indexOf(authStep);
+  
+  return `
+  <div class="auth-wrap">
+    <div class="logo" style="margin-bottom:24px">
+      <div class="logo-icon">◈</div>
+      <div><div style="font-weight:700;font-size:16px">GWF Project Status Report</div><div style="font-size:11px;color:var(--tx3)">GWF AG · Projektmanagement</div></div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab${authStep==='login'?' active':''}" onclick="authStep='login';authErrMsg='';render()">Anmelden</button>
+        <button class="auth-tab${authStep==='register'?' active':''}" onclick="authStep='register';authErrMsg='';render()">Registrieren</button>
+      </div>
+      <div class="progress-bar">
+        ${steps.map((_,i)=>`<div class="progress-step" style="background:${i<=idx?'var(--blue)':'var(--bd2)'}"></div>`).join('')}
+      </div>
+      ${authStep==='email'?`
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:12px">${isReg?'Schritt 1 – E-Mail verifizieren':'Anmeldung'}</h3>
+        <div class="field"><label>E-Mail</label><input id="a-email" class="inp" type="email" placeholder="name@gwf.ch" value="${authEmail}" onkeydown="if(event.key==='Enter')doAuthEmail()"/>${authErr.email?`<div class="err-msg">${authErr.email}</div>`:''}</div>
+        <button class="btn btn-primary" style="width:100%;padding:9px" onclick="doAuthEmail()">Code senden</button>
+      `:authStep==='otp'?`
+        <div class="flex" style="margin-bottom:12px">
+          <button class="btn-icon" style="font-size:16px" onclick="authStep='email';render()">←</button>
+          <h3 style="font-size:14px;font-weight:600">${isReg?'E-Mail verifizieren':'2-Faktor'}</h3>
+        </div>
+        <div style="background:#1a2a1a;border:1px solid #22c55e44;border-radius:8px;padding:10px 13px;margin-bottom:12px;font-size:11px;color:#86efac">
+          ℹ Demo-Modus: kein echter Mail-Versand.<br/>
+          <span style="color:var(--tx2)">Code direkt eingeben:</span>
+          <div style="font-family:var(--mono);font-size:28px;font-weight:700;letter-spacing:.28em;color:var(--green);text-align:center;padding:8px 0;background:#0d1b0d;border-radius:6px;margin-top:6px;user-select:all">123456</div>
+        </div>
+        <div class="field"><label>Verifizierungscode</label><input id="a-otp" class="inp" style="letter-spacing:.2em;font-size:20px;text-align:center" maxlength="6" placeholder="——————" oninput="this.value=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter')doAuthOtp()"/>${authErr.otp?`<div class="err-msg">${authErr.otp}</div>`:''}</div>
+        <button class="btn btn-primary" style="width:100%;padding:9px" onclick="doAuthOtp()">Bestätigen</button>
+      `:`
+        <div class="flex" style="margin-bottom:12px">
+          <button class="btn-icon" style="font-size:16px" onclick="authStep='otp';render()">←</button>
+          <h3 style="font-size:14px;font-weight:600">${isReg?'Passwort festlegen':'Passwort'}</h3>
+        </div>
+        <div class="field"><label>Passwort</label><input id="a-pw" class="inp" type="password" onkeydown="if(event.key==='Enter')doAuthPw()"/>${authErr.pw?`<div class="err-msg">${authErr.pw}</div>`:''}</div>
+        ${isReg?`<div class="field"><label>Passwort bestätigen</label><input id="a-pw2" class="inp" type="password" onkeydown="if(event.key==='Enter')doAuthPw()"/>${authErr.pw2?`<div class="err-msg">${authErr.pw2}</div>`:''}</div>`:''}
+        <div class="field"><label>Anzeigename</label><input id="a-name" class="inp" placeholder="Vorname Nachname" onkeydown="if(event.key==='Enter')doAuthPw()"/></div>
+        <button class="btn btn-primary" style="width:100%;padding:9px" onclick="doAuthPw()">${isReg?'Konto erstellen':'Anmelden'}</button>
+      `}
+    </div>
+  </div>`;
+}
+
+// ── HEADER ───────────────────────────────────────────────
+function buildHeader(){
+  return `<header>
+    <div class="logo">
+      <div class="logo-icon">◈</div>
+      <span style="font-weight:700;font-size:14px">GWF PSR</span>
+    </div>
+    <nav>
+      <button class="page-tab${state.view==='projects'?' active':''}" onclick="setView('projects')">▦ Projekte</button>
+      <button class="page-tab${state.view==='monthly'?' active':''}" onclick="setView('monthly')">📅 Monats-Reporting</button>
+      <div style="width:1px;height:18px;background:var(--bd);margin:0 4px"></div>
+      <button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="doLogout()">⏻ ${state.user?.email||''}</button>
+    </nav>
+  </header>`;
+}
+
+// ── MAIN ─────────────────────────────────────────────────
+function buildMain(){
+  if(state.loading) return `<div class="loading"><div class="spinner"></div><div style="margin-top:12px">Laden…</div></div>`;
+  if(state.view==='projects') return buildProjectsView();
+  if(state.view==='monthly')  return buildMonthlyView();
+  return '';
+}
+
+// ── PROJECTS VIEW ─────────────────────────────────────────
+function buildProjectsView(){
+  const ps=state.projects;
+  return `
+  <div class="flex" style="margin-bottom:16px">
+    <h1 style="font-size:16px;font-weight:700">Projekte (${ps.length})</h1>
+    <button class="btn btn-primary btn-sm ml-auto" onclick="openProjectModal()">+ Neues Projekt</button>
+  </div>
+  ${ps.length===0?`<div class="empty">Noch keine Projekte. Legen Sie ein erstes Projekt an.</div>`:`
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Projekt</th><th>Kategorie</th><th>Projektleiter</th><th>Produktmanager</th>
+        <th>Referenz Start</th><th>Referenz Ende</th><th></th>
+      </tr></thead>
+      <tbody>
+        ${ps.map(p=>`<tr>
+          <td><span style="font-weight:600;color:var(--tx)">${p.project_name}</span>${p.project_number?`<br/><span class="text-muted mono">${p.project_number}</span>`:''}</td>
+          <td><span class="badge ${catStyle(p.categories?.name)}">${p.categories?.name||'–'}</span></td>
+          <td>${p.project_manager||'–'}</td>
+          <td>${p.product_manager||'–'}</td>
+          <td class="mono">${fmtDate(p.ref_start)}</td>
+          <td class="mono">${fmtDate(p.ref_end)}</td>
+          <td>
+            <button class="btn-icon" onclick="openProjectModal('${p.id}')" title="Bearbeiten">✎</button>
+            <button class="btn-icon" style="color:var(--red)" onclick="confirmDeleteProject('${p.id}')" title="Löschen">✕</button>
+            <button class="btn btn-primary btn-sm" onclick="openReportFor('${p.id}')">📋 PSR</button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`}`;
+}
+
+// ── MONTHLY VIEW ─────────────────────────────────────────
+function buildMonthlyView(){
+  const m=state.currentReportMonth;
+  const key=monthKey(m);
+  const ps=state.projects;
+  const reports=ps.map(p=>({p,r:state.reports[p.id+'_'+key]}));
+  const reported=reports.filter(x=>x.r).length;
+
+  return `
+  <div class="month-nav">
+    <button class="btn btn-ghost btn-sm" onclick="shiftMonth(-1)">‹ Vormonat</button>
+    <div>
+      <div class="month-nav h2" style="font-size:15px;font-weight:700;text-align:center">${monthLabel(m)}</div>
+      <div class="sub">${ps.length} Projekte · ${reported} Berichte erfasst</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="shiftMonth(1)">Folgemonat ›</button>
+  </div>
+
+  ${buildMonthKPIs(reports)}
+
+  <div class="tbl-wrap" style="margin-top:14px">
+    <table>
+      <thead><tr>
+        <th>Projekt</th><th>Wetter</th><th>Phase</th><th>FC-Ende</th>
+        <th>Gate %</th><th>Kosten FC</th><th>Prod.verfügb. FC</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody>
+        ${reports.map(({p,r})=>{
+          const hasR=!!r;
+          const fcEnd=r?.forecast_end||p.ref_end;
+          const devW=fcEnd&&p.ref_end?(new Date(fcEnd)-new Date(p.ref_end))/(7*86400000):null;
+          const col=devW===null?'gray':devW<=0?'green':devW<=4?'yellow':'red';
+          const devTxt=devW===null?'–':devW<=0?'Im Plan':devW<=4?`+${devW.toFixed(1)}W`:`+${(devW/4.33).toFixed(1)}M`;
+          return `<tr style="${hasR?'background:rgba(59,130,246,.03)':''}">
+            <td>
+              <span style="font-weight:600;color:var(--tx)">${p.project_name}</span>
+              ${!hasR?'<span class="badge badge-gray" style="margin-left:6px;font-size:9px">master</span>':''}
+            </td>
+            <td><span class="weather" title="${r?.weather_status||'–'}">${r?weatherEmoji(r.weather_status):'–'}</span></td>
+            <td class="text-muted">${r?.project_phase||'–'}</td>
+            <td class="mono">${fmtDate(fcEnd)}</td>
+            <td class="mono">${r?.gate_result_pct!=null?(r.gate_result_pct*100).toFixed(0)+'%':'–'}</td>
+            <td class="mono">${fmtNum(r?.cost_forecast)} kCHF</td>
+            <td class="mono">${fmtDate(r?.avail_forecast)}</td>
+            <td><span class="badge badge-${col}">${devTxt}</span></td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="openReportFor('${p.id}')">
+                ${hasR?'✎ Bearbeiten':'+ Erfassen'}
+              </button>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function buildMonthKPIs(reports){
+  const rs=reports.filter(x=>x.r).map(x=>x.r);
+  if(!rs.length) return '';
+  const sum=(f)=>rs.reduce((s,r)=>s+(+r[f]||0),0);
+  const avg=(f)=>{ const v=rs.filter(r=>r[f]!=null).map(r=>+r[f]); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
+  const weathers=rs.map(r=>r.weather_status);
+  const wCount=(w)=>weathers.filter(x=>x===w).length;
+  return `
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    ${[
+      {lb:'Kosten Forecast',v:fmtNum(sum('cost_forecast'))+' kCHF',col:'var(--blue)'},
+      {lb:'Kosten Actual',  v:fmtNum(sum('cost_actual'))+' kCHF',  col:'var(--green)'},
+      {lb:'Inv. Forecast',  v:fmtNum(sum('inv_forecast'))+' kCHF', col:'var(--purple)'},
+      {lb:'Ø Gate Result',  v:avg('gate_result_pct')!=null?((avg('gate_result_pct')||0)*100).toFixed(1)+'%':'–', col:'var(--yellow)'},
+      {lb:'☀️ Sunny',v:wCount('sunny'),col:'var(--yellow)'},
+      {lb:'⛅ Cloudy',v:wCount('cloudy'),col:'var(--tx2)'},
+      {lb:'🌧️ Rainy', v:wCount('rainy'),col:'var(--blue)'},
+      {lb:'⛈️ Stormy',v:wCount('stormy'),col:'var(--red)'},
+    ].map(({lb,v,col})=>`
+      <div class="card" style="flex:1 1 120px;min-width:110px">
+        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--tx3);margin-bottom:4px">${lb}</div>
+        <div style="font-size:18px;font-weight:700;color:${col}">${v}</div>
+      </div>`).join('')}
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// MODALS
+// ════════════════════════════════════════════════════════════
+state.modal='';
+
+// ── PROJECT MODAL ─────────────────────────────────────────
+let projDraft={};
+function openProjectModal(id){
+  const p=id?state.projects.find(x=>x.id===id):null;
+  projDraft=p?{...p,category_id:p.category_id}:{project_name:'',project_number:'',category_id:state.categories[0]?.id||'',project_manager:'',product_manager:'',ref_start:'',ref_end:''};
+  state.modal=buildProjectModal(!!p);
+  render();
+}
+function buildProjectModal(isEdit){
+  const cats=state.categories;
+  return `<div class="modal-overlay" onclick="closeModal()">
+  <div class="modal" style="width:560px" onclick="event.stopPropagation()">
+    <div class="modal-hd">
+      <h2>${isEdit?'Projekt bearbeiten':'Neues Projekt'}</h2>
+      <button class="btn-icon" style="font-size:18px" onclick="closeModal()">✕</button>
+    </div>
+    <div class="grid2">
+      <div class="field" style="grid-column:1/-1"><label>Projektname *</label><input class="inp" id="pf-name" value="${esc(projDraft.project_name||'')}"/></div>
+      <div class="field"><label>Projektnummer</label><input class="inp" id="pf-num" value="${esc(projDraft.project_number||'')}"/></div>
+      <div class="field"><label>Kategorie</label>
+        <select class="inp" id="pf-cat">
+          ${cats.map(c=>`<option value="${c.id}" ${projDraft.category_id===c.id?'selected':''}>${c.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Projektleiter</label><input class="inp" id="pf-pm" value="${esc(projDraft.project_manager||'')}"/></div>
+      <div class="field"><label>Produktmanager</label><input class="inp" id="pf-pdm" value="${esc(projDraft.product_manager||'')}"/></div>
+    </div>
+    <div style="background:var(--bg4);border:1px solid var(--bd2);border-radius:8px;padding:12px;margin-bottom:12px">
+      <div class="section-title">Referenztermine ${isEdit?'<span style="color:var(--red);font-size:9px">🔒 Gesperrt</span>':''}</div>
+      <div class="grid2">
+        <div class="field"><label>Referenz Start</label><input class="inp" type="date" id="pf-rs" value="${projDraft.ref_start||''}" ${isEdit?'disabled':''}></div>
+        <div class="field"><label>Referenz Ende</label><input class="inp" type="date" id="pf-re" value="${projDraft.ref_end||''}" ${isEdit?'disabled':''}></div>
+      </div>
+    </div>
+    <div id="pf-err" class="err-msg" style="margin-bottom:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
+      <button class="btn btn-primary" onclick="submitProject(${isEdit})">Speichern</button>
+    </div>
+  </div></div>`;
+}
+async function submitProject(isEdit){
+  const name=document.getElementById('pf-name')?.value?.trim();
+  if(!name){ document.getElementById('pf-err').textContent='Projektname ist erforderlich'; return; }
+  const proj={
+    ...(isEdit?{id:projDraft.id}:{}),
+    project_name:name,
+    project_number:document.getElementById('pf-num')?.value?.trim()||null,
+    category_id:document.getElementById('pf-cat')?.value||null,
+    project_manager:document.getElementById('pf-pm')?.value?.trim()||null,
+    product_manager:document.getElementById('pf-pdm')?.value?.trim()||null,
+    ...(!isEdit?{
+      ref_start:document.getElementById('pf-rs')?.value||null,
+      ref_end:document.getElementById('pf-re')?.value||null,
+    }:{}),
+  };
+  const res=await saveProject(proj);
+  if(res.ok){ closeModal(); showFlash('Gespeichert'); }
+  else { document.getElementById('pf-err').textContent=res.error||'Fehler'; }
+}
+
+// ── REPORT MODAL (PSR form) ───────────────────────────────
+let rptDraft={}, rptProject=null, rptWeatherManual=false;
+function openReportFor(pid){
+  rptProject=state.projects.find(p=>p.id===pid);
+  if(!rptProject) return;
+  const key=monthKey(state.currentReportMonth);
+  const existing=state.reports[pid+'_'+key];
+  rptDraft=existing?{...existing}:{
+    project_id:pid,
+    forecast_start:rptProject.ref_start||'',
+    forecast_end:rptProject.ref_end||'',
+    weather_status:'sunny',weather_override:false,
+    project_phase:'',nb_requirements:null,tested:null,validated:null,
+    last_gate:'',gate_result_pct:null,
+    cost_plan:null,cost_plan_cr:null,cost_actual:null,cost_forecast:null,
+    inv_plan:null,inv_plan_cr:null,inv_actual:null,inv_forecast:null,
+    prodcost_plan:null,prodcost_plan_cr:null,prodcost_forecast:null,
+    reference_type:'',avail_plan:'',avail_plan_cr:'',avail_forecast:'',
+    results:'',next_milestones:'',risks_problems:'',
+    risk_avoidance:'',required_decisions:'',remarks:'',executive_summary:'',
+  };
+  rptWeatherManual=rptDraft.weather_override||false;
+  state.view='report_form';
+  state.modal='';
+  render();
+}
+
+function buildReportForm(){
+  if(!rptProject) return '<div class="empty">Kein Projekt ausgewählt.</div>';
+  const p=rptProject;
+  const r=rptDraft;
+  const suggestedWeather=calcWeather(r);
+  const displayWeather=rptWeatherManual?r.weather_status:suggestedWeather;
+
+  return `
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+    <button class="btn btn-ghost btn-sm" onclick="setView('${state.view==='report_form'&&state.prevView?state.prevView:'monthly'}')">← Zurück</button>
+    <div>
+      <div style="font-size:12px;color:var(--tx3)">Monatsbericht · ${monthLabel(state.currentReportMonth)}</div>
+      <h1 style="font-size:16px;font-weight:700">${esc(p.project_name)}</h1>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <span id="rpt-flash" class="flash" style="display:none">✓ Gespeichert</span>
+      <button class="btn btn-primary" onclick="submitReport()">💾 Speichern</button>
+    </div>
+  </div>
+
+  <!-- HEADER BLOCK -->
+  <div class="card" style="margin-bottom:12px">
+    <div class="section-title">Projektübersicht</div>
+    <div class="grid3" style="gap:10px;margin-bottom:10px">
+      <div class="field"><label>Projektphase</label><input class="inp" id="rf-phase" value="${esc(r.project_phase||'')}"/></div>
+      <div class="field"><label>Kategorie</label><input class="inp" disabled value="${esc(p.categories?.name||'')}"/></div>
+      <div class="field"><label>Projektleiter</label><input class="inp" disabled value="${esc(p.project_manager||'')}"/></div>
+    </div>
+    <div class="grid4">
+      <div class="field"><label>Anforderungen</label><input class="inp" type="number" id="rf-nbreq" value="${r.nb_requirements??''}"/></div>
+      <div class="field"><label>Getestet</label><input class="inp" type="number" id="rf-tested" value="${r.tested??''}"/></div>
+      <div class="field"><label>Validiert</label><input class="inp" type="number" id="rf-validated" value="${r.validated??''}"/></div>
+      <div class="field"><label>Letztes Gate</label><input class="inp" id="rf-gate" value="${esc(r.last_gate||'')}"/></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Gate Ergebnis (0–1)</label><input class="inp" type="number" step="0.01" min="0" max="1" id="rf-gatepct" value="${r.gate_result_pct??''}"/></div>
+      <div class="field"><label>Wetter
+        <span style="margin-left:8px;font-size:16px">${weatherEmoji(displayWeather)}</span>
+        ${rptWeatherManual?`<span class="badge badge-blue" style="font-size:9px;margin-left:4px">Manuell</span>`:`<span class="badge badge-gray" style="font-size:9px;margin-left:4px">Auto: ${suggestedWeather}</span>`}
+      </label>
+      <select class="inp" id="rf-weather" onchange="setWeatherManual(this.value)">
+        ${['sunny','cloudy','rainy','stormy'].map(w=>`<option value="${w}" ${displayWeather===w?'selected':''}>${weatherEmoji(w)} ${w}</option>`).join('')}
+      </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORECAST DATES -->
+  <div class="card" style="margin-bottom:12px">
+    <div class="section-title">Forecast-Termine (dieser Monat)</div>
+    <div class="grid2">
+      <div><div style="font-size:10px;color:var(--tx3);margin-bottom:4px">Referenz: ${fmtDate(p.ref_start)} → ${fmtDate(p.ref_end)}</div></div>
+      <div></div>
+      <div class="field"><label>Forecast Start</label><input class="inp" type="date" id="rf-fcs" value="${r.forecast_start||''}"/></div>
+      <div class="field"><label>Forecast Ende</label><input class="inp" type="date" id="rf-fce" value="${r.forecast_end||''}"/></div>
+    </div>
+  </div>
+
+  <!-- COSTS -->
+  <div class="card" style="margin-bottom:12px">
+    <div class="section-title">Projektkosten (kCHF)</div>
+    <div class="kpi-grid" style="margin-bottom:6px">
+      <div></div><div class="kpi-hd">Plan</div><div class="kpi-hd">Plan+CR</div><div class="kpi-hd">Actual</div><div class="kpi-hd">Forecast</div>
+      <div class="kpi-label">Projektkosten</div>
+      <input class="inp kpi-input" type="number" id="rf-cp"  value="${r.cost_plan??''}"/>
+      <input class="inp kpi-input" type="number" id="rf-ccr" value="${r.cost_plan_cr??''}"/>
+      <input class="inp kpi-input" type="number" id="rf-ca"  value="${r.cost_actual??''}"/>
+      <input class="inp kpi-input" type="number" id="rf-cf"  value="${r.cost_forecast??''}"/>
+      <div class="kpi-label">Investitionen</div>
+      <input class="inp kpi-input" type="number" id="rf-ip"  value="${r.inv_plan??''}"/>
+      <input class="inp kpi-input" type="number" id="rf-icr" value="${r.inv_plan_cr??''}"/>
+      <input class="inp kpi-input" type="number" id="rf-ia"  value="${r.inv_actual??''}"/>
+      <input class="inp kpi-input" type="number" id="rf-if"  value="${r.inv_forecast??''}"/>
+    </div>
+  </div>
+
+  <!-- PRODUCT COST & AVAILABILITY -->
+  <div class="card" style="margin-bottom:12px">
+    <div class="section-title">Produktkosten (CHF) & Verfügbarkeit</div>
+    <div class="kpi-grid" style="margin-bottom:10px">
+      <div></div><div class="kpi-hd">Plan</div><div class="kpi-hd">Plan+CR</div><div class="kpi-hd" style="grid-column:span 2">Forecast</div>
+      <div class="kpi-label">Produktkosten</div>
+      <input class="inp kpi-input" type="number" id="rf-pcp"  value="${r.prodcost_plan??''}"/>
+      <input class="inp kpi-input" type="number" id="rf-pccr" value="${r.prodcost_plan_cr??''}"/>
+      <input class="inp kpi-input" type="number" id="rf-pcf"  value="${r.prodcost_forecast??''}" style="grid-column:span 2"/>
+    </div>
+    <div class="grid3">
+      <div class="field"><label>Verfügb. Plan</label><input class="inp" type="date" id="rf-ap" value="${r.avail_plan||''}"/></div>
+      <div class="field"><label>Verfügb. Plan+CR</label><input class="inp" type="date" id="rf-acr" value="${r.avail_plan_cr||''}"/></div>
+      <div class="field"><label>Verfügb. Forecast</label><input class="inp" type="date" id="rf-af" value="${r.avail_forecast||''}"/></div>
+    </div>
+    <div class="field"><label>Reference Type</label><input class="inp" id="rf-rt" value="${esc(r.reference_type||'')}"/></div>
+  </div>
+
+  <!-- TEXT FIELDS -->
+  <div class="grid2" style="gap:12px;margin-bottom:12px">
+    <div class="psr-block"><label>Ergebnisse (Results)</label><textarea class="inp" id="rf-results" rows="5">${esc(r.results||'')}</textarea></div>
+    <div class="psr-block"><label>Nächste Meilensteine</label><textarea class="inp" id="rf-miles" rows="5">${esc(r.next_milestones||'')}</textarea></div>
+    <div class="psr-block"><label>Risiken / Probleme</label><textarea class="inp" id="rf-risks" rows="5">${esc(r.risks_problems||'')}</textarea></div>
+    <div class="psr-block"><label>Risikovermeidung / Problemlösung</label><textarea class="inp" id="rf-risk2" rows="5">${esc(r.risk_avoidance||'')}</textarea></div>
+    <div class="psr-block"><label>Erforderliche Entscheidungen</label><textarea class="inp" id="rf-dec" rows="5">${esc(r.required_decisions||'')}</textarea></div>
+    <div class="psr-block"><label>Bemerkungen</label><textarea class="inp" id="rf-rem" rows="5">${esc(r.remarks||'')}</textarea></div>
+  </div>
+  <div class="psr-block" style="margin-bottom:16px">
+    <label>Executive Status Summary (+) Hauptergebnisse / (!) Hauptrisiken / (?) Entscheidungsbedarf</label>
+    <textarea class="inp" id="rf-exec" rows="4">${esc(r.executive_summary||'')}</textarea>
+  </div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;padding-bottom:24px">
+    <span id="rpt-flash2" class="flash" style="display:none;align-self:center">✓ Gespeichert</span>
+    <button class="btn btn-ghost" onclick="setView('monthly')">Abbrechen</button>
+    <button class="btn btn-primary" onclick="submitReport()">💾 Monatsbericht speichern</button>
+  </div>`;
+}
+
+function setWeatherManual(val){
+  rptWeatherManual=true;
+  rptDraft.weather_status=val;
+  rptDraft.weather_override=true;
+}
+
+function collectReport(){
+  const g=id=>document.getElementById(id);
+  const n=id=>{ const v=g(id)?.value; return (v===''||v==null)?null:+v; };
+  const s=id=>g(id)?.value?.trim()||null;
+  const d=id=>g(id)?.value||null;
+  return {
+    project_id:rptDraft.project_id,
+    project_phase:s('rf-phase'),
+    nb_requirements:n('rf-nbreq'),tested:n('rf-tested'),validated:n('rf-validated'),
+    last_gate:s('rf-gate'),gate_result_pct:n('rf-gatepct'),
+    weather_status:rptWeatherManual?rptDraft.weather_status:calcWeather({forecast_end:d('rf-fce'),ref_end:rptProject?.ref_end,cost_forecast:n('rf-cf'),cost_plan_cr:n('rf-ccr'),gate_result_pct:n('rf-gatepct')}),
+    weather_override:rptWeatherManual,
+    forecast_start:d('rf-fcs'),forecast_end:d('rf-fce'),
+    cost_plan:n('rf-cp'),cost_plan_cr:n('rf-ccr'),cost_actual:n('rf-ca'),cost_forecast:n('rf-cf'),
+    inv_plan:n('rf-ip'),inv_plan_cr:n('rf-icr'),inv_actual:n('rf-ia'),inv_forecast:n('rf-if'),
+    prodcost_plan:n('rf-pcp'),prodcost_plan_cr:n('rf-pccr'),prodcost_forecast:n('rf-pcf'),
+    reference_type:s('rf-rt'),
+    avail_plan:d('rf-ap'),avail_plan_cr:d('rf-acr'),avail_forecast:d('rf-af'),
+    results:s('rf-results'),next_milestones:s('rf-miles'),
+    risks_problems:s('rf-risks'),risk_avoidance:s('rf-risk2'),
+    required_decisions:s('rf-dec'),remarks:s('rf-rem'),executive_summary:s('rf-exec'),
+  };
+}
+
+async function submitReport(){
+  const report=collectReport();
+  const res=await saveReport(report);
+  if(res.ok){
+    const f1=document.getElementById('rpt-flash'), f2=document.getElementById('rpt-flash2');
+    [f1,f2].forEach(f=>{if(f){f.style.display='inline';setTimeout(()=>f.style.display='none',2500);}});
+  }
+}
+
+// ── DELETE CONFIRM ────────────────────────────────────────
+function confirmDeleteProject(id){
+  const p=state.projects.find(x=>x.id===id);
+  state.modal=`<div class="modal-overlay" onclick="closeModal()">
+  <div class="modal modal-sm" onclick="event.stopPropagation()">
+    <div class="modal-hd"><h2>Projekt löschen</h2></div>
+    <p style="margin-bottom:16px;color:var(--tx2)">"${esc(p?.project_name)}" und alle zugehörigen Berichte wirklich löschen?</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
+      <button class="btn btn-danger" onclick="doDeleteProject('${id}')">Löschen</button>
+    </div>
+  </div></div>`;
+  render();
+}
+async function doDeleteProject(id){
+  await deleteProject(id);
+  closeModal();
+}
+
+// ════════════════════════════════════════════════════════════
+// EVENT HELPERS
+// ════════════════════════════════════════════════════════════
+function closeModal(){ state.modal=''; render(); }
+function setView(v){ state.prevView=state.view; state.view=v; render(); }
+function showFlash(msg){ state.flash=msg; render(); setTimeout(()=>{state.flash='';render();},2200); }
+function shiftMonth(n){
+  state.currentReportMonth=addMonths(state.currentReportMonth,n);
+  loadReportsForMonth(state.currentReportMonth).then(()=>render());
+}
+
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function attachEvents(){
+  // nothing extra needed — all handlers are inline onclick
+}
+
+// ── AUTH HANDLER ─────────────────────────────────────────
+async function doAuth(){
+  // Read directly from DOM — no re-render during input
+  const email = (document.getElementById('a-email')?.value||'').trim().toLowerCase();
+  const pw    = document.getElementById('a-pw')?.value||'';
+  const isLogin = authStep==='login';
+
+  if(!email||!email.includes('@')||!email.includes('.')){
+    authErrMsg='Bitte eine gültige E-Mail-Adresse eingeben.';
+    document.querySelector('.err-msg')
+      ? document.querySelector('.err-msg').textContent=authErrMsg
+      : render();
+    return;
+  }
+  if(pw.length<8){
+    authErrMsg='Passwort muss mindestens 8 Zeichen haben.';
+    document.querySelector('.err-msg')
+      ? document.querySelector('.err-msg').textContent=authErrMsg
+      : render();
+    return;
+  }
+
+  // Disable button, show spinner — without re-rendering the inputs
+  const btn = document.querySelector('.auth-card button[onclick="doAuth()"]');
+  if(btn){ btn.disabled=true; btn.textContent='Bitte warten…'; }
+
+  try {
+    if(isLogin){
+      const {data,error} = await sb.auth.signInWithPassword({email,password:pw});
+      if(error){
+        authErrMsg = error.message==='Invalid login credentials'
+          ? 'E-Mail oder Passwort falsch.'
+          : 'Fehler: '+error.message;
+        render(); return;
+      }
+      await afterLogin(data.user, data.session);
+    } else {
+      const {data,error} = await sb.auth.signUp({email,password:pw});
+      if(error){
+        authErrMsg = error.message.includes('already registered')
+          ? 'Diese E-Mail ist bereits registriert. Bitte anmelden.'
+          : 'Fehler: '+error.message;
+        render(); return;
+      }
+      if(data?.user){
+        // signUp returns user immediately if email confirmation is off
+        if(data.session){
+          await afterLogin(data.user, data.session);
+        } else {
+          authErrMsg='Registrierung fast fertig! Bitte melden Sie sich jetzt an.';
+          authStep='login'; render();
+        }
+      }
+    }
+  } catch(e){
+    authErrMsg='Verbindungsfehler: '+(e.message||String(e));
+    render();
+  }
+}
+
+async function doLogout(){
+  await sb.auth.signOut();
+  state.user=null; state.session=null;
+  state.projects=[]; state.reports={}; state.view='projects';
+  authStep='login'; authEmail=''; authErrMsg=''; authBusy=false;
+  render();
+}
+
+async function afterLogin(user,session){
+  state.user=user; state.session=session; state.loading=true; render();
+  await Promise.all([loadCategories(),loadProjects()]);
+  await loadReportsForMonth(state.currentReportMonth);
+  state.loading=false; render();
+}
+
+// ════════════════════════════════════════════════════════════
+// MAIN BUILD OVERRIDE for report form
+// ════════════════════════════════════════════════════════════
+const _origBuildMain=buildMain;
+window.buildMain=function(){
+  if(!state.user) return '';
+  if(state.loading) return `<div class="loading"><div class="spinner"></div><div style="margin-top:12px">Laden…</div></div>`;
+  if(state.view==='report_form') return buildReportForm();
+  if(state.view==='projects') return buildProjectsView();
+  if(state.view==='monthly')  return buildMonthlyView();
+  return '';
+};
+
+// patch buildHTML to use window.buildMain
+function buildHTMLFinal(){
+  if(!state.user) return buildAuth();
+  return `${buildHeader()}<main>${window.buildMain()}</main>${state.modal||''}`;
+}
+function render(){ document.getElementById('app').innerHTML=buildHTMLFinal(); }
+
+// ════════════════════════════════════════════════════════════
+// BOOT — mit Konfigurationsprüfung und Fehlerbehandlung
+// ════════════════════════════════════════════════════════════
+function showConfigError(msg){
+  document.getElementById('app').innerHTML=`
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif">
+    <div style="background:#1e293b;border:1px solid #ef4444;border-radius:12px;padding:28px;max-width:560px;width:100%">
+      <div style="font-size:24px;margin-bottom:12px">⚙️</div>
+      <h2 style="color:#ef4444;font-size:16px;margin-bottom:12px">Konfiguration erforderlich</h2>
+      <p style="color:#94a3b8;font-size:13px;margin-bottom:16px">${msg}</p>
+      <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:14px;font-family:monospace;font-size:12px;color:#e2e8f0;line-height:1.8">
+        <div style="color:#64748b;margin-bottom:8px">// In der index.html diese zwei Zeilen ausfüllen:</div>
+        <div><span style="color:#94a3b8">const SUPA_URL = </span><span style="color:#22c55e">'https://IHR-PROJEKT.supabase.co'</span>;</div>
+        <div><span style="color:#94a3b8">const SUPA_KEY = </span><span style="color:#22c55e">'eyJhbGci...(langer Key)'</span>;</div>
+      </div>
+      <div style="margin-top:16px;font-size:12px;color:#64748b;line-height:1.7">
+        <strong style="color:#94a3b8">Wo finden Sie die Werte in Supabase?</strong><br/>
+        • <strong>URL:</strong> Supabase Dashboard → Integrations → Data API → Project URL<br/>
+        • <strong>Key:</strong> Supabase Dashboard → Settings → API Keys → anon / publishable
+      </div>
+    </div>
+  </div>`;
+}
+
+function showRuntimeError(msg){
+  document.getElementById('app').innerHTML=`
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif">
+    <div style="background:#1e293b;border:1px solid #ef4444;border-radius:12px;padding:28px;max-width:560px;width:100%">
+      <div style="font-size:24px;margin-bottom:12px">❌</div>
+      <h2 style="color:#ef4444;font-size:16px;margin-bottom:12px">Verbindungsfehler</h2>
+      <p style="color:#94a3b8;font-size:13px;margin-bottom:12px">${msg}</p>
+      <div style="font-size:12px;color:#64748b;line-height:1.7">
+        Mögliche Ursachen:<br/>
+        • URL oder Key in der index.html falsch eingetragen<br/>
+        • Das SQL-Setup (SUPABASE_SETUP.sql) wurde noch nicht ausgeführt<br/>
+        • Supabase-Projekt ist pausiert (kostenloses Tier pausiert nach Inaktivität)<br/>
+        <br/>
+        Bitte prüfen Sie die Browser-Konsole (F12 → Console) für Details.
+      </div>
+      <button onclick="location.reload()" style="margin-top:16px;background:#3b82f6;color:#fff;border:none;border-radius:6px;padding:8px 16px;cursor:pointer;font-size:13px">Neu laden</button>
+    </div>
+  </div>`;
+}
+
+(async function boot(){
+  // 1. Konfiguration prüfen
+  if(!SUPA_URL || SUPA_URL==='YOUR_SUPABASE_URL' || !SUPA_URL.includes('supabase.co')){
+    showConfigError('Die Supabase-URL wurde noch nicht eingetragen. Öffnen Sie die index.html in einem Texteditor und tragen Sie Ihre Projekt-URL ein.');
+    return;
+  }
+  if(!SUPA_KEY || SUPA_KEY==='YOUR_SUPABASE_ANON_KEY' || !SUPA_KEY.startsWith('eyJ')){
+    showConfigError('Der Supabase API-Key wurde noch nicht eingetragen. Öffnen Sie die index.html in einem Texteditor und tragen Sie Ihren anon/publishable Key ein.');
+    return;
+  }
+
+  // 2. Verbindung testen
+  try {
+    const {data,error}=await sb.auth.getSession();
+    if(error) throw error;
+    if(data?.session?.user){
+      await afterLogin(data.session.user, data.session);
+    } else {
+      state.loading=false;
+      render();
+    }
+  } catch(e){
+    showRuntimeError(e.message||'Unbekannter Fehler beim Verbinden mit Supabase. Bitte prüfen Sie URL und Key in der index.html.');
+    return;
+  }
+
+  sb.auth.onAuthStateChange(async(event,session)=>{
+    if(event==='SIGNED_OUT'){ state.user=null; state.loading=false; render(); }
+  });
+})();
+</script>
+</body>
+</html>
